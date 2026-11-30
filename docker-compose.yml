@@ -21,7 +21,7 @@ services:
     build: .
     container_name: quill_t_web
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       # Note: host is 'db' (the service name above), NOT 'localhost'
       POSTGRES_DB_URL: postgresql://postgres:2315@db:5432/quill_t_db
