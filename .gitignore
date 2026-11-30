@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+**/.venv/
+
+# Environment variables & secrets
+.env
+**/.env
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Uploaded PDFs
+uploads/
+**/uploads/
+
+# Frontend (for when you add it later)
+node_modules/
+**/node_modules/
