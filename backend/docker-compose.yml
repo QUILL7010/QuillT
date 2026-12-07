@@ -25,6 +25,7 @@ services:
     environment:
       # Note: host is 'db' (the service name above), NOT 'localhost'
       POSTGRES_DB_URL: postgresql://postgres:2315@db:5432/quill_t_db
+      GEMINI_API_KEY : AIzaSyCSGdOGoD_0rWgezJUrWnC7HtUQ1NZ1-Kk
     volumes:
       - .:/app
       - ./uploads:/app/uploads

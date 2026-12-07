@@ -1,16 +1,29 @@
 import os
-
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
-from sqlalchemy.orm import Session
 from typing import Optional
 
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, BackgroundTasks
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
 from db.postgres_db import get_db
+from schemas.study_material import (
+    GenerateMaterialRequest,
+    StudyMaterialResponse,
+    DifficultyLevel,
+    TutorMaterialResponse
+    )
 from schemas.syllabus import (
     SyllabusDetailResponse,
     SyllabusListItem,
     SyllabusUploadResponse,
 )
+from services.ai_generation_service import (
+    generate_all_chapters_background,
+    generate_chapter_materials,
+    get_materials_for_syllabus,
+    get_tutor_material,
+)
+
 from services.syllabus_ingestion_service import (
     get_all_syllabi,
     get_syllabus_by_id,
@@ -22,6 +35,7 @@ router = APIRouter(tags=["Syllabus"])
 
 @router.post("/upload-pdf", response_model=SyllabusUploadResponse)
 def upload_pdf(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     board: Optional[str] = Form(None),
     grade: Optional[str] = Form(None),
@@ -48,6 +62,8 @@ def upload_pdf(
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+    background_tasks.add_task(generate_all_chapters_background, pdf_record.id)
+    
     structured = pdf_record.structured_data or {}
     return SyllabusUploadResponse(
         id=pdf_record.id,
@@ -93,3 +109,48 @@ def load_pdf_file(syllabus_id: int, db: Session = Depends(get_db)):
         filename=record.filename,
         headers={"Content-Disposition": f'inline; filename="{record.filename}"'},
     )
+
+
+@router.post("/pdfs/{syllabus_id}/generate", response_model=StudyMaterialResponse)
+def generate_study_materials(
+    syllabus_id: int,
+    req: GenerateMaterialRequest,
+    db: Session = Depends(get_db),
+):
+    try:
+        return generate_chapter_materials(syllabus_id, req, db)
+    except (LookupError, FileNotFoundError) as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
+
+
+@router.get("/pdfs/{syllabus_id}/materials", response_model=list[StudyMaterialResponse])
+def list_study_materials(
+    syllabus_id: int,
+    chapter_name: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    return get_materials_for_syllabus(syllabus_id, db, chapter_name)
+
+
+@router.get("/pdfs/{syllabus_id}/tutor", response_model=TutorMaterialResponse)
+def get_ai_tutor_content(
+    syllabus_id: int,
+    chapter_name: str,
+    difficulty: DifficultyLevel = "medium",
+    topic: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    try:
+        return get_tutor_material(
+            syllabus_id=syllabus_id,
+            chapter_name=chapter_name,
+            difficulty=difficulty,
+            db=db,
+            topic=topic,
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
