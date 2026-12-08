@@ -22,10 +22,10 @@ services:
     container_name: quill_t_web
     ports:
       - "8001:8000"
+    env_file:
+      - .env
     environment:
-      # Note: host is 'db' (the service name above), NOT 'localhost'
       POSTGRES_DB_URL: postgresql://postgres:2315@db:5432/quill_t_db
-      GEMINI_API_KEY : AIzaSyCSGdOGoD_0rWgezJUrWnC7HtUQ1NZ1-Kk
     volumes:
       - .:/app
       - ./uploads:/app/uploads
