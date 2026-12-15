@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quill.T — AI Voice & Visual Tutor Player</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --board: #0b3b2e;
+      --board-border: #8b5a2b;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 920px; margin: 0 auto; }
+
+    /* Top Control Form */
+    .controls {
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr 1.4fr 0.8fr 0.8fr auto;
+      gap: 10px;
+      background: var(--panel);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .controls input, .controls select, .controls button {
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .controls button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    .controls button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* 5-Stage Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-pill {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .step-pill.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: #172554;
+      font-weight: 600;
+    }
+    .step-pill.done { border-color: var(--success); color: #bbf7d0; }
+
+    /* Main Stage Area */
+    .stage-card {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 22px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #334155;
+    }
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .badge {
+      background: #0284c7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+    .keywords { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .kw-chip {
+      background: #334155;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0f2fe;
+    }
+
+    /* Digital Blackboard */
+    .blackboard {
+      background: var(--board);
+      border: 5px solid var(--board-border);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 12px 0;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.45);
+    }
+    .bb-step {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 4px solid #fde047;
+      border-radius: 6px;
+      font-size: 16px;
+      line-height: 1.45;
+      opacity: 0.22;
+      transform: translateY(4px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .bb-step.revealed { opacity: 1; transform: translateY(0); }
+
+    /* PDF Diagram */
+    .diagram-box {
+      text-align: center;
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+    .diagram-box img {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    /* Micro Check Quiz */
+    .mc-box {
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+    .mc-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .mc-btn {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .mc-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .mc-btn.correct { background: #14532d; border-color: var(--success); }
+    .mc-btn.wrong { background: #7f1d1d; border-color: var(--danger); }
+    .mc-feedback { margin-top: 12px; font-weight: 600; font-size: 15px; }
+
+    /* Audio Player Bar */
+    .player-bar {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .player-bar audio { flex: 1; min-width: 240px; height: 38px; }
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .nav-btn.primary { background: var(--success); color: #052e16; border: none; }
+    .nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    details.script-toggle { margin-top: 12px; color: var(--muted); font-size: 14px; }
+    details.script-toggle summary { cursor: pointer; }
+    .status { color: #fde047; font-size: 14px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Quill.T — Visual & Voice Classroom Player</h2>
+
+    <div class="controls">
+      <input id="baseUrl" value="http://127.0.0.1:8001" placeholder="API Base URL" />
+      <input id="syllabusId" type="number" value="18" placeholder="ID" />
+      <input id="chapterName" value="Equal Triangles" placeholder="Chapter Name" />
+      <select id="level">
+        <option value="low" selected>Low (Easy)</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <select id="voice">
+        <option value="female" selected>Female (Neerja)</option>
+        <option value="male">Male (Prabhat)</option>
+      </select>
+      <button id="loadBtn" onclick="loadPlaylist()">Load Lesson</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="stepper" class="stepper"></div>
+
+    <div id="stageCard" class="stage-card" style="display:none;">
+      <div>
+        <div class="stage-header">
+          <div>
+            <span id="stageBadge" class="badge"></span>
+            <h3 id="sceneTitle" style="margin: 8px 0 0 0;"></h3>
+          </div>
+          <span id="cacheInfo" style="font-size: 12px; color: var(--muted);"></span>
+        </div>
+
+        <div id="keywordsBox" class="keywords"></div>
+        <div id="visualArea"></div>
+      </div>
+
+      <div>
+        <div class="player-bar">
+          <button class="nav-btn" id="prevBtn" onclick="goScene(currentIdx - 1)">Prev</button>
+          <audio id="mainAudio" controls></audio>
+          <audio id="feedbackAudio" style="display:none;"></audio>
+          <select id="speedSelect" class="nav-btn" onchange="setSpeed()">
+            <option value="0.85">0.85x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.2">1.2x</option>
+          </select>
+          <button class="nav-btn primary" id="nextBtn" onclick="goScene(currentIdx + 1)">Next Scene</button>
+        </div>
+
+        <details class="script-toggle">
+          <summary>Show Teacher Voice Script (Hidden by default to prevent text overload)</summary>
+          <p id="scriptText" style="line-height: 1.5; color: #cbd5e1;"></p>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let playlist = null;
+    let currentIdx = 0;
+    let mcAnswered = false;
+
+    const mainAudio = document.getElementById("mainAudio");
+    const feedbackAudio = document.getElementById("feedbackAudio");
+
+    async function loadPlaylist() {
+      const base = document.getElementById("baseUrl").value.replace(/\/$/, "");
+      const id = document.getElementById("syllabusId").value;
+      const chapter = encodeURIComponent(document.getElementById("chapterName").value.trim());
+      const level = document.getElementById("level").value;
+      const voice = document.getElementById("voice").value;
+
+      const statusEl = document.getElementById("status");
+      const btn = document.getElementById("loadBtn");
+      btn.disabled = true;
+      statusEl.textContent = "Loading storyboard & cached audio from storage...";
+
+      try {
+        const url = `${base}/pdfs/${id}/tutor/storyboard-playlist?chapter_name=${chapter}&level=${level}&voice=${voice}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to fetch playlist");
+
+        playlist = data;
+        statusEl.textContent = `${data.subject} • ${data.chapter} — ${data.topic} (${data.difficulty.toUpperCase()} | ${data.voice})`;
+        document.getElementById("stageCard").style.display = "flex";
+        renderStepper();
+        goScene(0);
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderStepper() {
+      const stepper = document.getElementById("stepper");
+      stepper.innerHTML = "";
+      playlist.scenes.forEach((s, idx) => {
+        const div = document.createElement("div");
+        div.className = "step-pill" + (idx === currentIdx ? " active" : idx < currentIdx ? " done" : "");
+        div.textContent = `${s.scene_number}. ${s.stage.replace("_", " ")}`;
+        div.onclick = () => goScene(idx);
+        stepper.appendChild(div);
+      });
+    }
+
+    function goScene(idx) {
+      if (!playlist || idx < 0 || idx >= playlist.scenes.length) return;
+      currentIdx = idx;
+      mcAnswered = false;
+      feedbackAudio.pause();
+      renderStepper();
+
+      const base = document.getElementById("baseUrl").value.replace(/\/$/, "");
+      const scene = playlist.scenes[idx];
+
+      document.getElementById("stageBadge").textContent = `Scene ${scene.scene_number} • ${scene.stage.replace("_", " ")}`;
+      document.getElementById("sceneTitle").textContent = scene.title;
+      document.getElementById("cacheInfo").textContent = scene.cached ? "Played from storage cache" : "Newly synthesized & cached";
+      document.getElementById("scriptText").textContent = scene.voice_script;
+
+      // Render Dual-Coding Keyword Chips
+      const kwBox = document.getElementById("keywordsBox");
+      kwBox.innerHTML = (scene.on_screen_keywords || [])
+        .map(kw => `<span class="kw-chip">${kw}</span>`)
+        .join("");
+
+      // Render Stage-Specific Visuals
+      const visualArea = document.getElementById("visualArea");
+      visualArea.innerHTML = "";
+
+      if (scene.image_url) {
+        visualArea.innerHTML += `
+          <div class="diagram-box">
+            <img src="${base}${scene.image_url}" alt="${scene.title}" />
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">${scene.diagram_hint || ""}</div>
+          </div>`;
+      } else if (scene.diagram_hint) {
+        visualArea.innerHTML += `<div class="diagram-box" style="color:var(--muted);">Diagram Reference: ${scene.diagram_hint}</div>`;
+      }
+
+      if (scene.blackboard_steps && scene.blackboard_steps.length > 0) {
+        const stepsHtml = scene.blackboard_steps
+          .map((step, i) => `<div class="bb-step" id="bb-step-${i}">${step}</div>`)
+          .join("");
+        visualArea.innerHTML += `<div class="blackboard">${stepsHtml}</div>`;
+      }
+
+      if (scene.micro_check) {
+        const mc = scene.micro_check;
+        const optsHtml = mc.options
+          .map(opt => `<button class="mc-btn" onclick="checkAnswer(this, '${opt.replace(/'/g, "\\'")}')">${opt}</button>`)
+          .join("");
+        visualArea.innerHTML += `
+          <div class="mc-box">
+            <div style="font-weight:700; font-size:16px;">${mc.question}</div>
+            <div class="mc-options">${optsHtml}</div>
+            <div id="mcFeedback" class="mc-feedback"></div>
+          </div>`;
+      }
+
+      // Navigation state
+      document.getElementById("prevBtn").disabled = idx === 0;
+      const nextBtn = document.getElementById("nextBtn");
+      nextBtn.textContent = idx === playlist.scenes.length - 1 ? "Lesson Complete" : "Next Scene";
+      nextBtn.disabled = Boolean(scene.micro_check);
+
+      // Load & play cached MP3
+      mainAudio.src = `${base}${scene.audio_url}`;
+      setSpeed();
+      mainAudio.play().catch(() => {});
+    }
+
+    // Progressive Reveal: reveal blackboard steps in sync with audio progress
+    mainAudio.addEventListener("timeupdate", () => {
+      if (!playlist) return;
+      const scene = playlist.scenes[currentIdx];
+      const steps = scene.blackboard_steps || [];
+      if (!steps.length || !mainAudio.duration) return;
+
+      const progress = mainAudio.currentTime / mainAudio.duration;
+      const unlockedCount = Math.min(steps.length, Math.floor(progress * steps.length) + 1);
+      for (let i = 0; i < unlockedCount; i++) {
+        const el = document.getElementById(`bb-step-${i}`);
+        if (el) el.classList.add("revealed");
+      }
+    });
+
+    // Auto-advance between scenes (pauses on Stage 4 Micro-Check)
+    mainAudio.addEventListener("ended", () => {
+      if (!playlist) return;
+      const scene = playlist.scenes[currentIdx];
+      // Ensure all blackboard steps are visible at end of audio
+      (scene.blackboard_steps || []).forEach((_, i) => {
+        const el = document.getElementById(`bb-step-${i}`);
+        if (el) el.classList.add("revealed");
+      });
+
+      if (!scene.micro_check && currentIdx < playlist.scenes.length - 1) {
+        setTimeout(() => goScene(currentIdx + 1), 900);
+      }
+    });
+
+    function checkAnswer(btnEl, selected) {
+      if (mcAnswered) return;
+      mcAnswered = true;
+
+      const base = document.getElementById("baseUrl").value.replace(/\/$/, "");
+      const mc = playlist.scenes[currentIdx].micro_check;
+      const isCorrect = selected.trim().toLowerCase() === mc.correct_answer.trim().toLowerCase();
+
+      document.querySelectorAll(".mc-btn").forEach(b => {
+        b.disabled = true;
+        if (b.textContent.trim().toLowerCase() === mc.correct_answer.trim().toLowerCase()) {
+          b.classList.add("correct");
+        }
+      });
+
+      const fbEl = document.getElementById("mcFeedback");
+      if (isCorrect) {
+        btnEl.classList.add("correct");
+        fbEl.style.color = "#4ade80";
+        fbEl.textContent = mc.correct_voice_feedback;
+        feedbackAudio.src = `${base}${mc.correct_audio_url}`;
+      } else {
+        btnEl.classList.add("wrong");
+        fbEl.style.color = "#f87171";
+        fbEl.textContent = mc.incorrect_voice_feedback;
+        feedbackAudio.src = `${base}${mc.incorrect_audio_url}`;
+      }
+
+      mainAudio.pause();
+      feedbackAudio.playbackRate = parseFloat(document.getElementById("speedSelect").value);
+      feedbackAudio.play().catch(() => {});
+      document.getElementById("nextBtn").disabled = false;
+    }
+
+    function setSpeed() {
+      const rate = parseFloat(document.getElementById("speedSelect").value);
+      mainAudio.playbackRate = rate;
+      feedbackAudio.playbackRate = rate;
+    }
+  </script>
+</body>
+</html>

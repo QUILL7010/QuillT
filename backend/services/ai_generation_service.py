@@ -193,6 +193,18 @@ def generate_chapter_materials(
         f"   - questions: {req.num_questions_per_level} conceptual Q&A items.\n"
         f"   - examples: {req.num_examples_per_level} relatable real-world examples with explanations.\n"
         f"   - quiz: {req.num_quiz_per_level} multiple-choice questions (4 options each) with correct_answer and explanation.\n\n"
+        f"   - storyboard_scenes: Exactly 5 synchronized visual-and-voice scenes following global student psychology "
+        f"(Dual Coding, Micro-Chunking, Progressive Reveal, Active Recall) in an Indian/Kerala classroom teacher voice:\n"
+        f"       1) stage='hook' (visual_type='real_world_card'): 20-30s warm greeting + relatable real-world hook.\n"
+        f"       2) stage='visual_concept' (visual_type='pdf_diagram'): 60-90s core concept explanation. "
+        f"Put only 3-5 short keywords in on_screen_keywords (NO walls of text) and reference the PDF figure in diagram_hint.\n"
+        f"       3) stage='guided_problem' (visual_type='blackboard_steps'): 60-90s step-by-step walkthrough of one worked problem. "
+        f"Put each step as a separate string in blackboard_steps for progressive reveal.\n"
+        f"       4) stage='micro_check' (visual_type='micro_check_card'): 15-20s quick active-recall pause. "
+        f"Populate micro_check with 1 quick question, 4 options, correct_answer, and short spoken correct/incorrect feedback.\n"
+        f"       5) stage='anchor_recap' (visual_type='summary_card'): 20-30s encouraging summary with 3 crisp rules in on_screen_keywords.\n"
+        f"     CRITICAL for voice_script: Plain spoken text ONLY (no Markdown, bullets, or LaTeX; write symbols as words like 'angle A B C', '60 degrees', 'equals'). "
+        f"Calibrate tone: warm and reassuring for 'easy', structured for 'medium', analytical with 'why' prompts for 'hard'.\n\n"
         f"Stay strictly grounded in the attached PDF pages."
     )
 
@@ -295,6 +307,7 @@ def get_tutor_material(
         questions=pack.get("questions", []),
         examples=pack.get("examples", []),
         quiz=pack.get("quiz", []),
+        storyboard_scenes=pack.get("storyboard_scenes", []),
     )
 
 
